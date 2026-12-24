@@ -1,0 +1,142 @@
+<h2>{{ i18n.t('insp.title') }}</h2>
+
+@if (!inspection()) {
+  <!-- ========== Step 1: choose everything and start ========== -->
+  <div class="card">
+    <div class="grid">
+      <app-autocomplete [label]="i18n.t('insp.order')" [options]="orderOptions()" [value]="orderId()" (valueChange)="onOrderChange($event)" />
+      <app-autocomplete [label]="i18n.t('insp.washing')" [options]="washingOptions()" [(value)]="washingId" />
+      <app-autocomplete [label]="i18n.t('insp.drying')" [options]="dryingOptions()" [(value)]="dryingId" />
+      <app-autocomplete [label]="i18n.t('insp.squeezing')" [options]="squeezingOptions()" [(value)]="squeezingId" />
+      <app-autocomplete [label]="i18n.t('insp.operator')" [options]="operatorOptions()" [(value)]="operatorId" />
+      <app-autocomplete [label]="i18n.t('insp.supervisor')" [options]="supervisorOptions()" [(value)]="supervisorId" />
+
+      <mat-form-field>
+        <mat-label>{{ i18n.t('insp.section') }}</mat-label>
+        <mat-select [value]="section()" (valueChange)="section.set($event)">
+          @for (s of sections; track s) {
+            <mat-option [value]="s">{{ i18n.e('Section', s) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ i18n.t('insp.model') }}</mat-label>
+        <input matInput [value]="modelName()" (input)="modelName.set($any($event.target).value)" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ i18n.t('insp.fabric') }}</mat-label>
+        <input matInput [value]="fabricType()" (input)="fabricType.set($any($event.target).value)" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ i18n.t('insp.totalQty') }}</mat-label>
+        <input matInput type="number" min="1" [value]="totalQty() ?? ''" (input)="totalQty.set($any($event.target).value ? +$any($event.target).value : null)" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ i18n.t('insp.branda') }}</mat-label>
+        <input matInput [value]="branda()" (input)="branda.set($any($event.target).value)" />
+      </mat-form-field>
+
+      <div class="shift">
+        <span>{{ i18n.t('insp.shift') }}:</span>
+        <mat-slide-toggle [checked]="isNight()" (change)="isNight.set($event.checked)">
+          {{ isNight() ? i18n.t('insp.night') : i18n.t('insp.day') }}
+        </mat-slide-toggle>
+      </div>
+    </div>
+
+    @if (!formValid()) {
+      <p class="muted">{{ i18n.t('insp.allRequired') }}</p>
+    }
+    <button mat-flat-button (click)="start()" [disabled]="!formValid() || busy()">{{ i18n.t('insp.start') }}</button>
+  </div>
+} @else {
+  <!-- ========== Step 2: the control is running ========== -->
+  @let insp = inspection()!;
+
+  <div class="card head">
+    <span><b>{{ i18n.t('insp.headTotal') }}:</b> {{ insp.totalQuantity }}</span>
+    <span><b>{{ i18n.t('insp.headOrder') }}:</b> {{ insp.orderNumber }}</span>
+    <span><b>{{ i18n.t('insp.headChecked') }}:</b> {{ insp.checkedCount }}</span>
+    <span><b>{{ i18n.t('insp.headDefective') }}:</b> {{ insp.defectiveCount }}</span>
+    <span class="timer"><b>{{ i18n.t('insp.timer') }}:</b> {{ elapsedText() }}</span>
+  </div>
+
+  <div class="split">
+    <!-- LEFT: the chosen defects -->
+    <div class="card left">
+      <table class="items">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('insp.tableDefect') }}</th>
+            <th>{{ i18n.t('insp.tableCount') }}</th>
+            <th>{{ i18n.t('insp.tablePercent') }}</th>
+            <th>{{ i18n.t('insp.tableDelete') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of insp.items; track item.defectId) {
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.count }}</td>
+              <td>{{ item.percent | number: '1.1-1' }}%</td>
+              <td><button mat-button (click)="removeDefect(item)">{{ i18n.t('insp.tableDelete') }}</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="muted">{{ i18n.t('insp.noItems') }}</td></tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><b>{{ i18n.t('insp.totalDefects') }}</b></td>
+            <td><b>{{ insp.totalDefectCount }}</b></td>
+            <td><b>{{ insp.totalDefectPercent | number: '1.1-1' }}%</b></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- RIGHT: the defect boxes (like a number pad) -->
+    <div class="card right">
+      @if (allChecked()) {
+        <p class="muted">{{ i18n.t('insp.maxReached') }}</p>
+      }
+      <div class="boxes">
+        @for (d of sectionDefects(); track d.id; let first = $first) {
+          <button
+            type="button"
+            class="box"
+            [class.first]="first"
+            [class.is-defect]="d.isDefect"
+            [class.not-defect]="!d.isDefect"
+            [style.background]="d.colorCode"
+            [style.color]="textColor(d.colorCode)"
+            [disabled]="busy() || allChecked()"
+            (click)="addDefect(d)"
+          >
+            {{ d.name }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: evaluation note + 3 finish buttons -->
+  <div class="card">
+    <mat-form-field class="note">
+      <mat-label>{{ i18n.t('insp.note') }}</mat-label>
+      <textarea matInput rows="3" maxlength="250" name="note" [ngModel]="note()" (ngModelChange)="onNoteInput($event)"></textarea>
+      <mat-hint align="end">{{ note().length }} / 250</mat-hint>
+    </mat-form-field>
+
+    <div class="finish">
+      <button mat-flat-button (click)="finish('SendToFinalInspection')" [disabled]="busy()">{{ i18n.t('insp.finishFinal') }}</button>
+      <button mat-flat-button (click)="finish('SendToRepair')" [disabled]="busy()">{{ i18n.t('insp.finishRepair') }}</button>
+      <button mat-flat-button (click)="finish('Ship')" [disabled]="busy()">{{ i18n.t('insp.finishShip') }}</button>
+    </div>
+  </div>
+}

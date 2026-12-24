@@ -1,0 +1,31 @@
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; }
+.grid mat-form-field { width: 100%; }
+.shift { display: flex; align-items: center; gap: 12px; height: 56px; }
+
+.head { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px; }
+.timer { margin-left: auto; font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.split .card { margin-bottom: 24px; }
+
+.items { border-collapse: collapse; }
+.items th, .items td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #ddd; }
+.items tfoot td { border-top: 2px solid #999; border-bottom: none; }
+
+.boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.box {
+  min-height: 80px; font-size: 16px; font-weight: 500; cursor: pointer; border-radius: 8px;
+  border-width: 4px; border-style: solid; padding: 6px;
+}
+.box:disabled { opacity: 0.5; cursor: not-allowed; }
+.box.first { grid-column: 1 / -1; min-height: 110px; font-size: 20px; }
+.box.is-defect { border-color: #d32f2f; }      /* defect = red border */
+.box.not-defect { border-color: #2e7d32; }     /* not a defect = green border */
+
+.note { width: 100%; }
+.finish { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+  .split { grid-template-columns: 1fr; }
+}

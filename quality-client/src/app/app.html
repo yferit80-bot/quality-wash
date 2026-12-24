@@ -1,0 +1,20 @@
+@if (auth.isLoggedIn()) {
+  <mat-toolbar class="nav">
+    <span class="brand">{{ i18n.t('app.title') }}</span>
+    @for (link of visibleLinks(); track link.path) {
+      <a mat-button [routerLink]="link.path" routerLinkActive="active">{{ i18n.t(link.key) }}</a>
+    }
+    <span class="spacer"></span>
+    <span class="user">{{ auth.session()?.username }} ({{ auth.roles().join(', ') }})</span>
+    <button mat-button (click)="i18n.toggle()">{{ i18n.lang() === 'tr' ? 'EN' : 'TR' }}</button>
+    <button mat-button (click)="auth.logout()">{{ i18n.t('nav.logout') }}</button>
+  </mat-toolbar>
+} @else {
+  <div class="login-lang">
+    <button mat-button (click)="i18n.toggle()">{{ i18n.lang() === 'tr' ? 'EN' : 'TR' }}</button>
+  </div>
+}
+
+<main class="content">
+  <router-outlet />
+</main>
